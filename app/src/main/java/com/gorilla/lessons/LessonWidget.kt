@@ -74,7 +74,7 @@ private fun gradientBitmap(t: Theme, w: Int, h: Int): Bitmap {
 
 // ---------- Виджет ----------
 class LessonWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM))
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent { Content() }
@@ -87,7 +87,7 @@ private fun Content() {
     val all = buildLessons(now)
     val current = all.firstOrNull { it.start <= now && now < it.end }
     val next = all.firstOrNull { it.start > now }
-    val medium = LocalSize.current.width >= MEDIUM.width - 1.dp
+    val medium = LocalSize.current.width >= 200.dp
     val th = next?.let { theme(it.name) } ?: DEFAULT_THEME
 
     Box(GlanceModifier.fillMaxSize()) {
@@ -210,8 +210,12 @@ private fun MediumLayout(next: Lesson, current: Lesson?, all: List<Lesson>, now:
                 Spacer(GlanceModifier.height(3.dp))
                 PanelRow(current, true)
             }
+            // сколько строк влезает по высоте виджета (строка ~32dp, остальное - отступы и заголовки)
+            var avail = LocalSize.current.height.value - 28f - 20f - 15f
+            if (current != null) avail -= 47f
+            val maxRows = (avail / 32f).toInt().coerceIn(1, 8)
             val later = all.filter { it.start > next.start && it.offset == next.offset }
-                .take(if (current != null) 1 else 3)
+                .take(maxRows)
             if (later.isNotEmpty()) {
                 Text("ДАЛЬШЕ", style = ts(9, FontWeight.Bold, WHITE_DIM))
                 Spacer(GlanceModifier.height(3.dp))
