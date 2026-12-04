@@ -3,6 +3,14 @@
     <application
         android:label="Уроки"
         android:icon="@android:drawable/ic_menu_agenda">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".LessonWidgetReceiver"
             android:exported="true">
