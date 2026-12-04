@@ -21,7 +21,9 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
@@ -90,7 +92,7 @@ private fun Content() {
     val medium = LocalSize.current.width >= 200.dp
     val th = next?.let { theme(it.name) } ?: DEFAULT_THEME
 
-    Box(GlanceModifier.fillMaxSize()) {
+    Box(GlanceModifier.fillMaxSize().clickable(actionRunCallback<RefreshAction>())) {
         Image(
             provider = ImageProvider(gradientBitmap(th, if (medium) 720 else 360, 360)),
             contentDescription = null,
@@ -210,12 +212,9 @@ private fun MediumLayout(next: Lesson, current: Lesson?, all: List<Lesson>, now:
                 Spacer(GlanceModifier.height(3.dp))
                 PanelRow(current, true)
             }
-            // сколько строк влезает по высоте виджета (строка ~32dp, остальное - отступы и заголовки)
-            var avail = LocalSize.current.height.value - 28f - 20f - 15f
-            if (current != null) avail -= 47f
-            val maxRows = (avail / 32f).toInt().coerceIn(1, 8)
+            // показываем все оставшиеся уроки дня; если виджет низкий, лишнее просто обрежется
             val later = all.filter { it.start > next.start && it.offset == next.offset }
-                .take(maxRows)
+                .take(8)
             if (later.isNotEmpty()) {
                 Text("ДАЛЬШЕ", style = ts(9, FontWeight.Bold, WHITE_DIM))
                 Spacer(GlanceModifier.height(3.dp))
@@ -257,7 +256,10 @@ class LessonWidgetReceiver : GlanceAppWidgetReceiver() {
         // не перепланируем, если виджетов на экране нет
         val ids = AppWidgetManager.getInstance(context)
             .getAppWidgetIds(android.content.ComponentName(context, LessonWidgetReceiver::class.java))
-        if (ids.isNotEmpty()) scheduleNext(context)
+        if (ids.isNotEmpty()) {
+            scheduleNext(context)
+            scheduleBackupRefresh(context)
+        }
     }
 
     private fun scheduleNext(context: Context) {
@@ -268,7 +270,7 @@ class LessonWidgetReceiver : GlanceAppWidgetReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.setAndAllowWhileIdle(AlarmManager.RTC, whenMs, pi)
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi)
     }
 
     companion object { const val ACTION_TICK = "com.gorilla.lessons.TICK" }
